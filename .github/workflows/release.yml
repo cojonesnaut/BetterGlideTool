@@ -12,6 +12,13 @@ jobs:
   build-and-release:
     runs-on: macos-latest
 
+    env:
+      # SHA-1 of the certificate every release is signed with. macOS ties
+      # Accessibility and Automation grants to bundle ID + this certificate, so
+      # a release signed with anything else makes users grant them again.
+      # Change it only when deliberately moving to a new certificate.
+      SIGNING_CERT_SHA1: CEE7447446400F7A7249384728B8D86E847F9FE2
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -22,7 +29,40 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" Info.plist
 
+      # The certificate is self-signed, so the runner doesn't trust it; codesign
+      # still signs with it when given its hash, and users' Macs only check
+      # that the certificate matches, not that it chains to Apple.
+      - name: Import Signing Certificate
+        env:
+          SIGNING_CERT_P12: ${{ secrets.SIGNING_CERT_P12 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: |
+          if [[ -z "$SIGNING_CERT_P12" ]]; then
+            echo "::error::The SIGNING_CERT_P12 secret is not set. Releases must be signed with the release certificate, or users lose their Accessibility grant on update."
+            exit 1
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          P12="$RUNNER_TEMP/signing.p12"
+          printf '%s' "$SIGNING_CERT_P12" | base64 --decode > "$P12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$P12" -k "$KEYCHAIN" -P "$SIGNING_CERT_PASSWORD" -T /usr/bin/codesign
+          rm -f "$P12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          # Put the keychain on the search list so build.sh's codesign finds it.
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          if ! security find-identity -p codesigning "$KEYCHAIN" | grep -q "$SIGNING_CERT_SHA1"; then
+            echo "::error::SIGNING_CERT_P12 does not contain the release certificate $SIGNING_CERT_SHA1."
+            security find-identity -p codesigning "$KEYCHAIN"
+            exit 1
+          fi
+          echo "SIGNING_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
       - name: Build BetterGlideTool App + DMG
+        env:
+          SIGN_IDENTITY: ${{ env.SIGNING_CERT_SHA1 }}
         run: |
           chmod +x build.sh
           ./build.sh --dmg
@@ -46,6 +86,11 @@ jobs:
           # verification, so catch that here rather than after publishing.
           hdiutil attach "BetterGlideTool-${GITHUB_REF_NAME}.dmg" -nobrowse -readonly -mountpoint /tmp/betterglidetool-verify
           codesign --verify --deep --strict /tmp/betterglidetool-verify/BetterGlideTool.app
+          # And it must be signed with the release certificate, so users keep
+          # their permissions when they update.
+          codesign --verify --deep --strict \
+            -R="identifier \"com.betterglidetool.app\" and certificate root = H\"$SIGNING_CERT_SHA1\"" \
+            /tmp/betterglidetool-verify/BetterGlideTool.app
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /tmp/betterglidetool-verify/BetterGlideTool.app/Contents/Info.plist
           hdiutil detach /tmp/betterglidetool-verify
 
@@ -78,3 +123,10 @@ jobs:
             4. Open BetterGlideTool, then grant Accessibility access in **System Settings → Privacy & Security → Accessibility**.
 
             `BetterGlideTool-${{ github.ref_name }}.dmg.sha256` holds the checksum the in-app updater verifies against.
+
+      - name: Remove Signing Keychain
+        if: always()
+        run: |
+          if [[ -n "${SIGNING_KEYCHAIN:-}" ]]; then
+            security delete-keychain "$SIGNING_KEYCHAIN" || true
+          fi

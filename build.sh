@@ -438,8 +438,10 @@ fi
 
 if [[ -n "$LOCAL_IDENTITY" ]]; then
 
+    # Not -v: a self-signed certificate the machine doesn't trust (as on CI)
+    # is still listed, and codesign signs with it.
     echo "Identity: $LOCAL_IDENTITY ($(
-        security find-identity -v -p codesigning 2>/dev/null \
+        security find-identity -p codesigning 2>/dev/null \
             | sed -n "s/.*$LOCAL_IDENTITY \"\(.*\)\"/\1/p" | head -1
     ))"
 
