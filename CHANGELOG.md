@@ -1,5 +1,10 @@
 # Changelog
 
+## BetterGlideTool 3.4.2
+
+- **Releases are signed with the same certificate as local builds,** so updating from this version on keeps your Accessibility and Automation permissions. Earlier GitHub releases were ad-hoc signed, which made macOS ask again after every update. Updating to 3.4.2 asks one last time.
+- The release workflow imports the signing certificate from repository secrets and refuses to publish a build that isn't signed with it.
+
 ## BetterGlideTool 3.4.1
 
 - **Accessibility access survives reboots, rebuilds and updates.** Builds were ad-hoc signed, which ties macOS's Accessibility grant to the exact binary, so macOS could ask for it again after a restart and always did after a rebuild. `build.sh` now signs with any valid code-signing certificate in your keychain (a self-signed one is enough) when there is no Developer ID or Apple Development certificate, so the grant stays tied to the app and the certificate. Set `SIGN_IDENTITY` to choose a certificate, or `SIGN_IDENTITY=-` to force ad-hoc. Coming from an ad-hoc build, grant Accessibility one last time.
