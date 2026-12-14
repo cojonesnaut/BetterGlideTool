@@ -771,3 +771,5 @@
 "Select a shortcut from the list or click + to add one." = "Listeden bir kısayol seçin veya eklemek için + simgesine tıklayın.";
 "Rename Shortcut" = "Kısayolu Yeniden Adlandır";
 "Give this shortcut a name you'll recognize. Leave empty to go back to the automatic name." = "Bu kısayola tanıyacağınız bir ad verin. Otomatik ada dönmek için boş bırakın.";
+"Check for updates automatically" = "Güncellemeleri otomatik denetle";
+"BetterGlideTool asks GitHub for the latest release shortly after it starts and when you open this page, at most every 6 hours. Nothing about you or your Mac is sent. Turn this off to stay offline; Check Now still works." = "BetterGlideTool, başladıktan kısa süre sonra ve bu sayfayı açtığınızda en fazla 6 saatte bir GitHub'dan en son sürümü sorar. Sizinle veya Mac'inizle ilgili hiçbir bilgi gönderilmez. Çevrimdışı kalmak için bunu kapatın; Şimdi Denetle yine çalışır.";

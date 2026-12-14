@@ -129,9 +129,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                let tiffData = nsImage.tiffRepresentation,
                let rep = NSBitmapImageRep(data: tiffData),
                let pngData = rep.representation(using: .png, properties: [:]) {
-                let path = "/Users/vatsal/.gemini/antigravity-ide/brain/e95df4e2-f922-4fa1-affb-19fe031ca3b4/\(sample.name)"
-                try? pngData.write(to: URL(fileURLWithPath: path))
-                print("[TEST] Saved sample \(sample.name) (\(pngData.count) bytes)")
+                // Rendering is the test; saving the PNGs for a look is opt-in,
+                // to a folder you name.
+                if let dir = ProcessInfo.processInfo.environment["GESTURE_PREVIEW_DIR"], !dir.isEmpty {
+                    let url = URL(fileURLWithPath: dir, isDirectory: true).appendingPathComponent(sample.name)
+                    try? pngData.write(to: url)
+                    print("[TEST] Saved sample \(url.path) (\(pngData.count) bytes)")
+                } else {
+                    print("[TEST] Rendered sample \(sample.name) (\(pngData.count) bytes)")
+                }
             }
         }
 

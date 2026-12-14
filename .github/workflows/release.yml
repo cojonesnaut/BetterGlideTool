@@ -21,7 +21,8 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        # Third-party actions are pinned to a commit, not a movable tag.
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set Version from Tag
         run: |
@@ -32,6 +33,13 @@ jobs:
       # The certificate is self-signed, so the runner doesn't trust it; codesign
       # still signs with it when given its hash, and users' Macs only check
       # that the certificate matches, not that it chains to Apple.
+      # The app's updater pins the same certificate; if the two disagree, users
+      # could never install this release.
+      - name: Check Updater Pins the Release Certificate
+        run: |
+          grep -q "releaseCertificateSHA1 = \"$SIGNING_CERT_SHA1\"" Sources/App/Internal/UpdateInstaller.swift \
+            || { echo "::error::UpdateInstaller.releaseCertificateSHA1 doesn't match SIGNING_CERT_SHA1."; exit 1; }
+
       - name: Import Signing Certificate
         env:
           SIGNING_CERT_P12: ${{ secrets.SIGNING_CERT_P12 }}
@@ -95,7 +103,7 @@ jobs:
           hdiutil detach /tmp/betterglidetool-verify
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: |
             build/BetterGlideTool-*.dmg

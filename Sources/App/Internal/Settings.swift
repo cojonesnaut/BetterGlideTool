@@ -937,6 +937,7 @@ final class Settings {
     private var _debugLogging:    Bool                = false
     private var _launchAtLogin:   Bool                = false
     private var _autoDisableNativeGestures: Bool      = false
+    private var _automaticUpdateChecks: Bool          = true
 
     // MARK: Public interface
 
@@ -998,6 +999,14 @@ final class Settings {
         set { _autoDisableNativeGestures = newValue; GlideConfigStore.shared.scheduleSave() }
     }
 
+    /// Whether BetterGlideTool asks GitHub for a newer release on its own (shortly
+    /// after launch and when About opens). Off, it never goes online unless you
+    /// press Check Now.
+    var automaticUpdateChecksEnabled: Bool {
+        get { _automaticUpdateChecks }
+        set { _automaticUpdateChecks = newValue; GlideConfigStore.shared.scheduleSave() }
+    }
+
     func resetTuning() { tuning = GestureTuning() }
 
     func resetEdgeControls() {
@@ -1031,6 +1040,7 @@ final class Settings {
         _debugLogging    = config.preferences.debugLogging
         _launchAtLogin   = config.preferences.launchAtLogin
         _autoDisableNativeGestures = config.preferences.autoDisableNativeGestures
+        _automaticUpdateChecks = config.preferences.automaticUpdateChecks
     }
 
     // MARK: Rule normalization (duplicates are allowed — latest match wins at runtime)

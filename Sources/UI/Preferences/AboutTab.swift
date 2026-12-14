@@ -113,6 +113,14 @@ struct AboutTab: View {
                     Spacer(minLength: 12)
                     updateActions
                 }
+                Toggle("Check for updates automatically", isOn: Binding(
+                    get: { store.automaticUpdateChecksEnabled },
+                    set: store.updateAutomaticUpdateChecks
+                ))
+                Text("BetterGlideTool asks GitHub for the latest release shortly after it starts and when you open this page, at most every 6 hours. Nothing about you or your Mac is sent. Turn this off to stay offline; Check Now still works.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if case .downloading(let fraction) = updater.state {
                     // Indeterminate when GitHub didn't send a content length.
                     if let fraction {

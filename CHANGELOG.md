@@ -1,5 +1,12 @@
 # Changelog
 
+## BetterGlideTool 3.4.3
+
+- **Turn off automatic update checks.** Settings → About has a new **Check for updates automatically** switch. BetterGlideTool's only network use is asking GitHub for the latest release, shortly after it starts and when About opens, at most every 6 hours, and it sends nothing about you or your Mac. Switch it off and the app stays offline unless you press **Check Now**. It's on by default and saved as `automatic_update_checks` in `config.yaml`.
+- **Updates must be signed with the release certificate.** The updater now refuses any downloaded app that isn't signed with BetterGlideTool's release certificate, and checks the copy again just before it replaces the app. A download that fails a signature or authenticity check is deleted instead of being offered for manual install. The release workflow fails if the certificate built into the app and the one it signs with ever differ.
+- The release workflow's GitHub Actions are pinned to exact commits instead of version tags.
+- The gesture preview test no longer saves its sample images to a fixed folder; set `GESTURE_PREVIEW_DIR` to keep them.
+
 ## BetterGlideTool 3.4.2
 
 - **Releases are signed with the same certificate as local builds,** so updating from this version on keeps your Accessibility and Automation permissions. Earlier GitHub releases were ad-hoc signed, which made macOS ask again after every update. Updating to 3.4.2 asks one last time.

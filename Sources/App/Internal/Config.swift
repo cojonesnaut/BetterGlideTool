@@ -29,6 +29,7 @@ struct GlideConfig {
         var debugLogging: Bool = false
         var launchAtLogin: Bool = false
         var autoDisableNativeGestures: Bool = false
+        var automaticUpdateChecks: Bool = true
     }
 
     struct EdgeControls {
@@ -168,6 +169,7 @@ extension GlideConfig {
         cfg.preferences.debugLogging     = s.debugLoggingEnabled
         cfg.preferences.launchAtLogin    = s.launchAtLoginEnabled
         cfg.preferences.autoDisableNativeGestures = s.autoDisableNativeGestures
+        cfg.preferences.automaticUpdateChecks = s.automaticUpdateChecksEnabled
 
         cfg.edgeControls.enabled    = s.edgeControls.enabled
         cfg.edgeControls.topEdge    = s.edgeControls.topEdge.rawValue
@@ -528,6 +530,7 @@ enum GlideConfigSerializer {
             "    debug_logging: \(config.preferences.debugLogging ? "true" : "false")",
             "    launch_at_login: \(config.preferences.launchAtLogin ? "true" : "false")",
             "    auto_disable_native_gestures: \(config.preferences.autoDisableNativeGestures ? "true" : "false")",
+            "    automatic_update_checks: \(config.preferences.automaticUpdateChecks ? "true" : "false")",
             "",
             "  # ── Haptic patterns (per event) ────────────────────",
             "  haptics:",
@@ -916,6 +919,7 @@ enum GlideConfigParser {
             case "debug_logging":    prefs.debugLogging    = boolVal(val)   ?? prefs.debugLogging
             case "launch_at_login":  prefs.launchAtLogin   = boolVal(val)   ?? prefs.launchAtLogin
             case "auto_disable_native_gestures": prefs.autoDisableNativeGestures = boolVal(val) ?? prefs.autoDisableNativeGestures
+            case "automatic_update_checks": prefs.automaticUpdateChecks = boolVal(val) ?? prefs.automaticUpdateChecks
             default: break
             }
             i += 1
