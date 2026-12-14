@@ -415,10 +415,45 @@ fi
 
 IDENTITY="${DEV_ID_CERT:--}"
 
+# Without an Apple-issued cert, prefer any other valid code-signing identity
+# in the keychain (e.g. a self-signed one) over ad-hoc. An ad-hoc signature
+# pins macOS privacy grants (Accessibility, Automation) to the binary's exact
+# hash, so they are lost on every rebuild and update and can be dropped at
+# reboot. A certificate signature pins them to bundle ID + certificate, which
+# stays the same. SIGN_IDENTITY overrides the choice ("-" forces ad-hoc).
+LOCAL_IDENTITY=""
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+    if [[ "$SIGN_IDENTITY" == "-" ]]; then
+        IDENTITY="-"
+    else
+        LOCAL_IDENTITY="$SIGN_IDENTITY"
+    fi
+elif [[ "$IDENTITY" == "-" ]]; then
+    LOCAL_IDENTITY=$(
+        security find-identity -v -p codesigning 2>/dev/null \
+            | awk '/^ *[0-9]+\) [0-9A-F]{40} / { print $2; exit }'
+    )
+fi
 
-if [[ "$IDENTITY" == "-" ]]; then
 
-    echo "⚠️  No Developer ID or Apple Development cert — ad-hoc signing."
+if [[ -n "$LOCAL_IDENTITY" ]]; then
+
+    echo "Identity: $LOCAL_IDENTITY ($(
+        security find-identity -v -p codesigning 2>/dev/null \
+            | sed -n "s/.*$LOCAL_IDENTITY \"\(.*\)\"/\1/p" | head -1
+    ))"
+
+    # Not Apple-issued: no notarization, so no hardened runtime or timestamp.
+    codesign \
+        --force \
+        --sign "$LOCAL_IDENTITY" \
+        --entitlements "$SCRIPT_DIR/BetterGlideTool.entitlements" \
+        "$APP_BUNDLE"
+
+elif [[ "$IDENTITY" == "-" ]]; then
+
+    echo "⚠️  No code-signing certificate — ad-hoc signing."
+    echo "    macOS will ask for Accessibility again after each rebuild or update."
     echo "    Downloaded copies need Settings → Privacy & Security → Open Anyway (once)."
 
     codesign \
