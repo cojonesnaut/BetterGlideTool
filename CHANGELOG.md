@@ -1,5 +1,9 @@
 # Changelog
 
+## BetterGlideTool 3.4.1
+
+- **Accessibility access survives reboots, rebuilds and updates.** Builds were ad-hoc signed, which ties macOS's Accessibility grant to the exact binary, so macOS could ask for it again after a restart and always did after a rebuild. `build.sh` now signs with any valid code-signing certificate in your keychain (a self-signed one is enough) when there is no Developer ID or Apple Development certificate, so the grant stays tied to the app and the certificate. Set `SIGN_IDENTITY` to choose a certificate, or `SIGN_IDENTITY=-` to force ad-hoc. Coming from an ad-hoc build, grant Accessibility one last time.
+
 ## BetterGlideTool 3.4.0
 
 - **Settings runs as its own app and gives its memory back when closed.** Opening Settings starts a separate BetterGlideTool Settings window with its own Dock icon; closing it quits that process. The menu bar app now stays at about 37 MB after you've used Settings, instead of about 84 MB for the rest of the session. Opening Settings takes a little under a second.
