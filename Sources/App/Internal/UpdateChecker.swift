@@ -96,9 +96,10 @@ final class UpdateChecker: ObservableObject {
     // MARK: - Check
 
     /// Checks at most once per `autoCheckInterval`, and never while something
-    /// is already in flight or an update is already waiting.
+    /// is already in flight or an update is already waiting. Does nothing when
+    /// automatic checks are turned off; `check()` (Check Now) still works.
     func checkIfDue() {
-        guard Self.repository != nil else { return }
+        guard Self.repository != nil, Settings.shared.automaticUpdateChecksEnabled else { return }
         switch state {
         case .idle, .upToDate, .failed:
             break
@@ -161,13 +162,13 @@ final class UpdateChecker: ObservableObject {
 
             // Integrity check against the checksum published beside the image.
             //
-            // BetterGlideTool is ad-hoc signed, so `codesign --verify` only proves the
-            // bundle is internally consistent — it can't prove the bundle is
-            // *ours*. This digest is the only real authenticity control in the
-            // pipeline, so once a release publishes one, a failure to check it
-            // has to abort. Releases with no checksum asset at all still
-            // install (older versions shipped without one), but a checksum
-            // that exists and can't be fetched or doesn't match does not.
+            // This catches a corrupted or swapped download. It comes from the
+            // same release, so it can't prove who built the image; the
+            // installer proves that by requiring the release certificate.
+            // Once a release publishes a checksum, a failure to check it
+            // aborts. Releases with no checksum asset at all still install
+            // (older versions shipped without one), but a checksum that exists
+            // and can't be fetched or doesn't match does not.
             if let checksumURL = update.checksumURL {
                 do {
                     let expected = try await fetchText(checksumURL)
@@ -214,7 +215,16 @@ final class UpdateChecker: ObservableObject {
 
             } catch let failure as UpdateInstaller.Failure {
                 AppLogger.debug("[update] install failed: \(failure.localizedDescription)")
-                state = .manualInstall(dmg: dmg, reason: failure.localizedDescription)
+                switch failure {
+                case .untrustedSigner, .signatureInvalid, .wrongApp:
+                    // Don't hand the user an image that failed the authenticity
+                    // checks to install by hand.
+                    try? FileManager.default.removeItem(at: dmg)
+                    downloadedDMG = nil
+                    state = .failed(failure.localizedDescription)
+                default:
+                    state = .manualInstall(dmg: dmg, reason: failure.localizedDescription)
+                }
             } catch {
                 AppLogger.debug("[update] install failed: \(error.localizedDescription)")
                 state = .manualInstall(dmg: dmg, reason: error.localizedDescription)

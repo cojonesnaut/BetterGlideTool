@@ -40,6 +40,7 @@ final class PreferencesStore: ObservableObject {
     @Published private(set) var accessibilityGranted = false
     @Published private(set) var diagnostics = RuleDiagnostics()
     @Published private(set) var autoDisableNativeGestures = false
+    @Published private(set) var automaticUpdateChecksEnabled = true
     @Published private(set) var nativeConflicts: [SystemGestureManager.Conflict] = []
     @Published private(set) var disabledNativeGestures: [SystemGestureManager.NativeGesture] = []
 
@@ -70,6 +71,7 @@ final class PreferencesStore: ObservableObject {
         refreshAccessibilityStatus()
         diagnostics = buildDiagnostics(for: rules)
         autoDisableNativeGestures = s.autoDisableNativeGestures
+        automaticUpdateChecksEnabled = s.automaticUpdateChecksEnabled
         refreshNativeConflicts()
     }
 
@@ -174,6 +176,11 @@ final class PreferencesStore: ObservableObject {
     func resetHapticAssignments() {
         hapticAssignments = HapticEvent.defaultAssignments
         Settings.shared.hapticAssignments = hapticAssignments
+    }
+
+    func updateAutomaticUpdateChecks(_ v: Bool) {
+        automaticUpdateChecksEnabled = v
+        Settings.shared.automaticUpdateChecksEnabled = v
     }
 
     func updateDebugLogging(_ v: Bool) {

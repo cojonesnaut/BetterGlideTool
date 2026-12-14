@@ -17,6 +17,22 @@ import Foundation
 /// replace, so a failure never leaves a half-written app behind.
 enum UpdateInstaller {
 
+    // MARK: - Release certificate
+
+    /// SHA-1 of the certificate every BetterGlideTool release is signed with
+    /// (the same value is pinned in .github/workflows/release.yml, which checks
+    /// the two agree). An update signed with anything else is refused, so a
+    /// release or download that someone else built can't replace the app.
+    /// Change it only when deliberately moving to a new certificate.
+    static let releaseCertificateSHA1 = "CEE7447446400F7A7249384728B8D86E847F9FE2"
+
+    /// The code requirement an update must satisfy: our bundle ID, signed by
+    /// the release certificate. For a self-signed certificate the root is the
+    /// certificate itself.
+    static func releaseRequirement(bundleID: String) -> String {
+        "identifier \"\(bundleID)\" and certificate root = H\"\(releaseCertificateSHA1)\""
+    }
+
     // MARK: - Errors
 
     enum Failure: LocalizedError, Equatable {
@@ -26,6 +42,7 @@ enum UpdateInstaller {
         case wrongApp(String)
         case downgrade(image: String, running: String)
         case signatureInvalid(String)
+        case untrustedSigner
         case destinationNotWritable(String)
         case stagingFailed(String)
         case swapFailed(String)
@@ -44,6 +61,8 @@ enum UpdateInstaller {
                 return "The disk image contains version \(image), older than the installed \(running)."
             case .signatureInvalid(let detail):
                 return "The downloaded app failed signature verification. \(detail)"
+            case .untrustedSigner:
+                return "The downloaded app isn't signed with BetterGlideTool's release certificate, so it wasn't installed."
             case .destinationNotWritable(let path):
                 return "BetterGlideTool can't update itself at \(path). Install it manually instead."
             case .stagingFailed(let detail):
@@ -143,12 +162,17 @@ enum UpdateInstaller {
 
         // ── 3. Verify the code signature ───────────────────────────────
         //
-        // BetterGlideTool ships ad-hoc signed (it isn't notarized), and `--verify`
-        // still checks every sealed resource against the bundle's own
-        // signature — which is exactly the tamper/truncation check we want.
+        // `--verify` checks every sealed resource against the bundle's own
+        // signature (the tamper/truncation check). The requirement then proves
+        // the bundle is ours: signed with the release certificate, not merely
+        // signed by someone.
         let verify = try shell("/usr/bin/codesign", ["--verify", "--deep", "--strict", sourceApp.path])
         guard verify.status == 0 else {
             throw Failure.signatureInvalid(verify.combinedOutput)
+        }
+        let bundleID = expectedBundleID ?? "com.betterglidetool.app"
+        guard try satisfiesReleaseRequirement(sourceApp, bundleID: bundleID) else {
+            throw Failure.untrustedSigner
         }
 
         // ── 4. Stage beside the destination, on the same volume ────────
@@ -169,10 +193,28 @@ enum UpdateInstaller {
         // relaunched copy doesn't trip Gatekeeper.
         _ = try? shell("/usr/bin/xattr", ["-cr", stagedApp.path])
 
+        // Check the copy that will actually be swapped in, not just the image.
+        guard try satisfiesReleaseRequirement(stagedApp, bundleID: bundleID) else {
+            throw Failure.untrustedSigner
+        }
+
         // ── 5. Atomic swap ─────────────────────────────────────────────
         try swap(stagedApp, over: destination)
 
         return newVersion
+    }
+
+    /// Whether `app` has a valid signature from the release certificate.
+    static func satisfiesReleaseRequirement(_ app: URL, bundleID: String) throws -> Bool {
+        let check = try shell("/usr/bin/codesign", [
+            "--verify", "--deep", "--strict",
+            // The leading "=" marks requirement text; without it codesign
+            // reads the argument as a file path and every check fails.
+            "-R", "=" + releaseRequirement(bundleID: bundleID),
+            app.path,
+        ])
+        if check.status != 0 { AppLogger.debug("[update] signer check failed: \(check.combinedOutput)") }
+        return check.status == 0
     }
 
     /// Replaces `destination` with `staged`. Atomic when the platform allows it,

@@ -605,6 +605,82 @@ struct ConfigurationTests {
         print("PASS: shared mouse rules, multi-app matching, gesture migration, prompt gating")
         print("PASS: device separation, one/two-finger trackpad configuration, opt-in recognition")
         print("PASS: configuration round-trip, legacy import, unknown actions, normalization, reordered sections, shared ABI")
+        checkAutomaticUpdateChecks()
+        checkUpdateSignerPin()
         ConfigAuditTests.run()
+    }
+
+    /// The setting defaults on, survives a save/load, and an older config
+    /// without the key keeps checks on.
+    static func checkAutomaticUpdateChecks() {
+        precondition(GlideConfig().preferences.automaticUpdateChecks, "Automatic update checks default on")
+        let original = Settings.shared.automaticUpdateChecksEnabled
+        Settings.shared.automaticUpdateChecksEnabled = false
+        let yaml = GlideConfigSerializer.serialize(GlideConfig.fromSettings())
+        precondition(yaml.contains("automatic_update_checks: false"))
+        let off = GlideConfigParser.parse(yaml: yaml)!
+        precondition(!off.preferences.automaticUpdateChecks, "automatic_update_checks: false must load as off")
+        Settings.shared.apply(off)
+        precondition(!Settings.shared.automaticUpdateChecksEnabled)
+        let legacy = yaml.split(separator: "\n").filter { !$0.contains("automatic_update_checks") }.joined(separator: "\n")
+        precondition(GlideConfigParser.parse(yaml: legacy)!.preferences.automaticUpdateChecks, "Missing key keeps checks on")
+        Settings.shared.automaticUpdateChecksEnabled = original
+        print("PASS: automatic update checks setting (default, round-trip, legacy config)")
+    }
+
+    /// The updater accepts only an app signed with the release certificate:
+    /// the built app (when signed with it) passes, an ad-hoc copy is refused.
+    static func checkUpdateSignerPin() {
+        precondition(UpdateInstaller.releaseRequirement(bundleID: "com.betterglidetool.app")
+            == "identifier \"com.betterglidetool.app\" and certificate root = H\"\(UpdateInstaller.releaseCertificateSHA1)\"")
+        let built = URL(fileURLWithPath: "build/BetterGlideTool.app")
+        guard FileManager.default.fileExists(atPath: built.path) else {
+            print("SKIP: updater signer pin (no build/BetterGlideTool.app; run ./build.sh first)")
+            return
+        }
+        let scratch = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("bgt-signer-\(UUID().uuidString)", isDirectory: true)
+        try! FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let adhoc = scratch.appendingPathComponent("BetterGlideTool.app")
+        func run(_ path: String, _ args: [String]) -> Int32 {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: path)
+            p.arguments = args
+            p.standardOutput = FileHandle.nullDevice
+            p.standardError = FileHandle.nullDevice
+            try! p.run(); p.waitUntilExit()
+            return p.terminationStatus
+        }
+        precondition(run("/usr/bin/ditto", [built.path, adhoc.path]) == 0)
+        precondition(run("/usr/bin/codesign", ["--force", "--sign", "-", adhoc.path]) == 0)
+        precondition(try! !UpdateInstaller.satisfiesReleaseRequirement(adhoc, bundleID: "com.betterglidetool.app"),
+                     "An ad-hoc signed app must be refused as an update")
+        let tampered = scratch.appendingPathComponent("Tampered.app")
+        precondition(run("/usr/bin/ditto", [built.path, tampered.path]) == 0)
+        try! "x".write(to: tampered.appendingPathComponent("Contents/Resources/extra.txt"), atomically: true, encoding: .utf8)
+        precondition(try! !UpdateInstaller.satisfiesReleaseRequirement(tampered, bundleID: "com.betterglidetool.app"),
+                     "A modified bundle must be refused even with the right certificate")
+        // Whether build/ is release-signed depends on the machine's keychain;
+        // read it from the signature itself, then demand the check agrees, so
+        // a check that refuses everything can't pass.
+        let pipe = Pipe()
+        let show = Process()
+        show.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+        show.arguments = ["-d", "-r-", built.path]
+        show.standardOutput = pipe
+        show.standardError = FileHandle.nullDevice
+        try! show.run(); show.waitUntilExit()
+        let designated = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).lowercased()
+        let releaseSigned = designated.contains(UpdateInstaller.releaseCertificateSHA1.lowercased())
+        precondition(try! UpdateInstaller.satisfiesReleaseRequirement(built, bundleID: "com.betterglidetool.app") == releaseSigned,
+                     "The signer check must accept exactly the release-signed build")
+        if releaseSigned {
+            precondition(try! !UpdateInstaller.satisfiesReleaseRequirement(built, bundleID: "com.example.other"),
+                         "The right certificate on a different bundle ID must be refused")
+            print("PASS: updater signer pin (release-signed accepted; ad-hoc, tampered and wrong bundle ID refused)")
+        } else {
+            print("PASS: updater signer pin (ad-hoc and tampered refused; build/ isn't release-signed, so acceptance wasn't checked)")
+        }
     }
 }
