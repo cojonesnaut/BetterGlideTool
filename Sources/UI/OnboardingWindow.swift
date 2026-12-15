@@ -277,17 +277,19 @@ private struct PermissionStepView: View {
 
             if !granted {
                 VStack(alignment: .leading, spacing: 12) {
-                    stepRow(1, "Click the button below.")
-                    stepRow(2, "Find **BetterGlideTool** in the list and switch it on.")
-                    stepRow(3, "Come back here — this page updates by itself.")
+                    stepRow(1, "Click the button below. System Settings and a Finder window open.")
+                    stepRow(2, "If **BetterGlideTool** isn't in the list, drag it in from Finder, or click **+** and choose it.")
+                    stepRow(3, "Switch **BetterGlideTool** on.")
+                    stepRow(4, "Come back here — this page updates by itself.")
                 }
                 .padding(.vertical, 4)
 
+                Text("On macOS 27.3 and later the list is called System & App Protection Override.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
                 Button {
-                    AccessibilityPermission.request()
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                        NSWorkspace.shared.open(url)
-                    }
+                    AccessibilityPermission.requestAndOpenSettings()
                 } label: {
                     Label("Open Accessibility Settings", systemImage: "gear")
                 }

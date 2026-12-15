@@ -128,7 +128,7 @@ jobs:
                xattr -cr /Applications/BetterGlideTool.app
                ```
 
-            4. Open BetterGlideTool, then grant Accessibility access in **System Settings → Privacy & Security → Accessibility**.
+            4. Open BetterGlideTool, then grant Accessibility access in **System Settings → Privacy & Security → Accessibility**. On macOS 27.3 and later the page is **System & App Protection Override**, and you add BetterGlideTool yourself: click **+**, choose it, and switch it on.
 
             `BetterGlideTool-${{ github.ref_name }}.dmg.sha256` holds the checksum the in-app updater verifies against.
 
