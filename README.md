@@ -32,7 +32,7 @@ To create `build/BetterGlideTool.dmg`:
 ./build.sh --dmg
 ```
 
-Drag the app into Applications and grant **BetterGlideTool** Accessibility access when prompted. Automation is used for configured AppleScript and menu actions. Run only one gesture utility at a time to avoid competing gesture handlers.
+Drag the app into Applications and grant **BetterGlideTool** Accessibility access (see [Granting Accessibility](#granting-accessibility) for macOS 27.3 and later). Automation is used for configured AppleScript and menu actions. Run only one gesture utility at a time to avoid competing gesture handlers.
 
 ## Features and configuration
 
@@ -55,7 +55,7 @@ Drag the app into Applications and grant **BetterGlideTool** Accessibility acces
    xattr -cr /Applications/BetterGlideTool.app
    ```
 
-4. Open BetterGlideTool and grant Accessibility access in **System Settings → Privacy & Security → Accessibility**.
+4. Open BetterGlideTool and grant Accessibility access as described in [Granting Accessibility](#granting-accessibility).
 
 Apple Silicon Macs only. Once installed, **Preferences → General → Check for Updates** installs new releases itself.
 
@@ -111,11 +111,18 @@ Both device menus include **2 Finger Tap**, **2 Finger Double-Tap**, **TipTap Le
 
 When double-tap is assigned, a single two-finger tap waits up to 300 ms to distinguish it. For TipTap, rest one finger for at least 250 ms by default, then tap and lift another finger to its left or right while keeping the first finger down. TipTap ignores taps shorter than 80 ms by default; adjust both times separately for each device under **Tuning → TipTap timing**. Two-finger physical clicks require macOS to identify the event's device; unidentified events retain native behavior.
 
+### Granting Accessibility
+
+Click **Grant Access…** (Settings → Permissions), **⚠️ Grant Accessibility Access…** in the menu bar menu, or the button in the welcome tour. BetterGlideTool asks macOS, shows itself in a Finder window and opens the right page of System Settings.
+
+- **macOS 27.3 and later:** the page is **Privacy & Security → System & App Protection Override**. macOS no longer shows a prompt or adds apps to this list by itself, so if BetterGlideTool isn't listed, drag it in from the Finder window or click **+** and choose it, then switch it on. An update to 27.3 can also drop an existing grant; add the app again the same way.
+- **Earlier macOS versions:** macOS shows a prompt and lists BetterGlideTool under **Privacy & Security → Accessibility**; switch it on.
+
 ### Accessibility permission after replacing the app
 
 The app refreshes its permission status when preferences regain focus and offers **General → Recheck Permission**. It no longer automatically prompts on every launch. The General page shows the path of the running app, so an approved copy can be distinguished from another build.
 
-`build.sh` signs with a Developer ID or Apple Development certificate if you have one, otherwise with the first other valid code-signing certificate in your keychain (a self-signed one works; set `SIGN_IDENTITY` to choose one, or `SIGN_IDENTITY=-` for ad-hoc). Any certificate keeps the app's code identity stable, so the Accessibility grant survives rebuilds, updates and reboots. Only with no certificate at all does it fall back to ad-hoc signing, where every build gets a new identity and macOS asks again. Moving from an ad-hoc build to a certificate-signed one needs one last re-grant. If **Recheck Permission** still reports no access, quit all copies, replace the app in Applications, remove the old BetterGlideTool entry from **System Settings → Privacy & Security → Accessibility**, add the installed copy again, and relaunch it. The app cannot grant itself access. A stable signing certificate is needed to avoid permission renewal caused by changing ad-hoc signatures.
+`build.sh` signs with a Developer ID or Apple Development certificate if you have one, otherwise with the first other valid code-signing certificate in your keychain (a self-signed one works; set `SIGN_IDENTITY` to choose one, or `SIGN_IDENTITY=-` for ad-hoc). Any certificate keeps the app's code identity stable, so the Accessibility grant survives rebuilds, updates and reboots. Only with no certificate at all does it fall back to ad-hoc signing, where every build gets a new identity and macOS asks again. Moving from an ad-hoc build to a certificate-signed one needs one last re-grant. If **Recheck Permission** still reports no access, quit all copies, replace the app in Applications, remove the old BetterGlideTool entry from **System Settings → Privacy & Security → Accessibility** (**System & App Protection Override** on macOS 27.3 and later), add the installed copy again, and relaunch it. The app cannot grant itself access. A stable signing certificate is needed to avoid permission renewal caused by changing ad-hoc signatures.
 
 ## Local version 2.7.0: device tuning and app rules
 

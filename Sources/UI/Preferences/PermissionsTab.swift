@@ -26,7 +26,7 @@ struct PermissionsTab: View {
                         action: model.grantAccessibility)
                 }
                 if model.accessibility != .granted {
-                    CardFootnote("Already enabled? Quit other copies. After replacing an ad-hoc build, remove its old Accessibility entry and add the running app again, then relaunch. macOS must approve the new build.")
+                    CardFootnote("Not in the list? Click + at the bottom of the list and choose BetterGlideTool, or drag it in from the Finder window that opens, then switch it on. On macOS 27.3 and later the list is called System & App Protection Override.")
                         .padding(.top, -16)
                 }
 
@@ -159,18 +159,16 @@ final class PermissionsModel: ObservableObject {
     }
 
     func grantAccessibility() {
-        if accessibility != .granted, !UserDefaults.standard.bool(forKey: "accessibilityPromptRequested") {
-            AccessibilityPermission.request()
-        } else {
+        if accessibility == .granted {
             AccessibilityPermission.openSettings()
+        } else {
+            AccessibilityPermission.requestAndOpenSettings()
         }
     }
 
     func grantAutomation(_ target: AutomationTarget) {
         guard status(of: target) == .notAsked else {
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
-                NSWorkspace.shared.open(url)
-            }
+            AccessibilityPermission.openPrivacySettings("Privacy_Automation")
             return
         }
         Task {

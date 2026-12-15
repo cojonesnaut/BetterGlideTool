@@ -1,5 +1,10 @@
 # Changelog
 
+## BetterGlideTool 3.4.4
+
+- **Granting Accessibility works on macOS 27.3.** macOS 27.3 moved this permission to **Privacy & Security → System & App Protection Override** and no longer shows a prompt or adds apps to the list by itself, so the old buttons opened a page with no BetterGlideTool to switch on. Every Grant button (menu bar, Settings → Permissions, welcome tour) now asks macOS each time you click it rather than only the first time ever, shows BetterGlideTool selected in a Finder window, and opens the right page. If BetterGlideTool isn't listed, drag it in from Finder or click **+** and choose it, then switch it on. The instructions in the app, the README and the release notes say so.
+- Settings links use the current System Settings address, with the older one as a fallback.
+
 ## BetterGlideTool 3.4.3
 
 - **Turn off automatic update checks.** Settings → About has a new **Check for updates automatically** switch. BetterGlideTool's only network use is asking GitHub for the latest release, shortly after it starts and when About opens, at most every 6 hours, and it sends nothing about you or your Mac. Switch it off and the app stays offline unless you press **Check Now**. It's on by default and saved as `automatic_update_checks` in `config.yaml`.
