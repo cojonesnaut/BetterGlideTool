@@ -1001,6 +1001,7 @@ extension GestureAction {
         case .emptyTrash:   return "trash"
         case .openFinder:   return "folder"
         case .openDownloads: return "arrow.down.circle"
+        case .toggleKeypad:  return "circle.grid.3x3"
         // Other
         case .doNothing:    return "slash.circle"
         }

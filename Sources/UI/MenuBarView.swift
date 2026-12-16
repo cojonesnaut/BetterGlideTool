@@ -5,6 +5,7 @@ struct MenuBarView: View {
     @EnvironmentObject var preferencesStore: PreferencesStore
     @EnvironmentObject var engineBridge:  EngineBridge
     @ObservedObject private var updater = UpdateChecker.shared
+    @ObservedObject private var keypad = TrackpadKeypad.shared
 
     var body: some View {
         Button("Settings…") {
@@ -21,6 +22,21 @@ struct MenuBarView: View {
             get: { preferencesStore.edgeControls.enabled },
             set: { value in preferencesStore.updateEdgeControls { $0.enabled = value } }
         ))
+
+        // Keypad mode itself, not the feature: the feature switch lives in
+        // Preferences ▸ Trackpad ▸ Keypad.
+        if preferencesStore.trackpadKeypad.enabled {
+            Toggle(isOn: Binding(
+                get: { keypad.isActive },
+                set: { keypad.setActive($0) }
+            )) {
+                Text("Trackpad Keypad")
+                if let trigger = preferencesStore.trackpadKeypad.trigger {
+                    Text(trigger.displayString)
+                }
+            }
+            .disabled(!engineBridge.isEnabled)
+        }
 
         if !preferencesStore.accessibilityGranted {
             Button("⚠️ Grant Accessibility Access…") {

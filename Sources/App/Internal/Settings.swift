@@ -313,6 +313,7 @@ enum GestureAction: String, Codable, CaseIterable {
     case emptyTrash                = "Empty Trash"
     case openFinder                = "Open Finder"
     case openDownloads             = "Open Downloads"
+    case toggleKeypad              = "Turn Trackpad Keypad On/Off"
     case doNothing        = "Do Nothing"
 
     /// Grouped for the preferences action picker.
@@ -333,6 +334,7 @@ enum GestureAction: String, Codable, CaseIterable {
                     .runShortcut, .runShellCommand, .runAppleScript]),
         ("System", [.missionControl, .appExpose, .showDesktop, .launchpad, .spotlight, .notifCenter,
                     .lockScreen, .sleep, .emptyTrash, .openFinder, .openDownloads]),
+        ("Trackpad", [.toggleKeypad]),
         ("Other", [.doNothing]),
     ]
 
@@ -927,6 +929,7 @@ final class Settings {
         set { _deviceTuning = DeviceTuningSettings.normalized(newValue); GlideConfigStore.shared.scheduleSave() }
     }
     private var _edgeControls:    EdgeControlsSettings = EdgeControlsSettings()
+    private var _trackpadKeypad = TrackpadKeypadSettings()
     /// Guards `_tuning` — the only setting read off the main thread (the MT
     /// callback reads edge margins every frame).
     private let tuningLock = NSLock()
@@ -954,6 +957,11 @@ final class Settings {
     var edgeControls: EdgeControlsSettings {
         get { _edgeControls }
         set { _edgeControls = EdgeControlsSettings.normalized(newValue); GlideConfigStore.shared.scheduleSave() }
+    }
+
+    var trackpadKeypad: TrackpadKeypadSettings {
+        get { _trackpadKeypad }
+        set { _trackpadKeypad = TrackpadKeypadSettings.normalized(newValue); GlideConfigStore.shared.scheduleSave() }
     }
 
     var tuning: GestureTuning {
@@ -1024,6 +1032,7 @@ final class Settings {
         }
         _edgeControls    = EdgeControlsSettings.normalized(config.toEdgeControls())
         _magicMouse      = MagicMouseSettings.normalized(config.magicMouse)
+        _trackpadKeypad  = TrackpadKeypadSettings.normalized(config.trackpadKeypad)
         _deviceTuning = DeviceTuningSettings.normalized(config.deviceTuning)
         _rules           = Self.normalizeRules(loadedRules)
         let normalizedTuning = Self.normalizedTuning(config.toTuning())

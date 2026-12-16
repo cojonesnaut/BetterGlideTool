@@ -117,6 +117,7 @@ final class ActionExecutor {
         case .emptyTrash:    SystemActions.emptyTrash()
         case .openFinder:    SystemActions.openFinder()
         case .openDownloads: SystemActions.openDownloads()
+        case .toggleKeypad:  TrackpadKeypad.shared.toggle()
 
         case .doNothing: break
         }

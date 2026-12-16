@@ -137,6 +137,7 @@ struct GlideConfig {
     /// haptic event rawValue → pattern rawValue (see HapticEvent / HapticPattern)
     var haptics: [String: String] = [:]
     var magicMouse = MagicMouseSettings()
+    var trackpadKeypad = TrackpadKeypadSettings()
     var deviceTuning = DeviceTuningSettings()
     var gestureSchemaVersion = 0
     var gestures: [Gesture] = []
@@ -155,6 +156,7 @@ extension GlideConfig {
         let t = s.tuning
         var cfg = GlideConfig()
         cfg.magicMouse = s.magicMouse
+        cfg.trackpadKeypad = s.trackpadKeypad
         cfg.deviceTuning = s.deviceTuning
         cfg.gestureSchemaVersion = 1
 
@@ -576,6 +578,37 @@ enum GlideConfigSerializer {
             "    bottom_left_shortcut: \"\(escape(config.edgeControls.bottomLeftShortcut))\"",
             "    bottom_right_shortcut: \"\(escape(config.edgeControls.bottomRightShortcut))\"",
             "",
+            "  # ── Trackpad Keypad ────────────────────────────────",
+            "  # Turns the trackpad into a numeric keypad. shortcut_kind is modifiers",
+            "  # (shortcut_modifier_keys pressed and released together, e.g.",
+            "  # right_command right_option), keys (shortcut_key_code, a macOS virtual",
+            "  # key code, with shortcut_modifiers) or none. layout is calculator or phone.",
+            "  trackpad_keypad:",
+            "    enabled: \(config.trackpadKeypad.enabled ? "true" : "false")",
+            "    shortcut_kind: \(keypadShortcutKind(config.trackpadKeypad.trigger))",
+            "    shortcut_modifier_keys: \"\(keypadModifierKeys(config.trackpadKeypad.trigger))\"",
+            "    shortcut_key_code: \(keypadKeyShortcut(config.trackpadKeypad.trigger).map { Int($0.keyCode) } ?? -1)",
+            "    shortcut_modifiers: \"\(keypadKeyShortcut(config.trackpadKeypad.trigger)?.yamlModifiers.joined(separator: " ") ?? "")\"",
+            "    layout: \(config.trackpadKeypad.layout.rawValue)",
+            "    # Swapped keys for each layout, slot by slot in reading order",
+            "    # (\"\" = the layout's own order).",
+            "    calculator_keys: \"\(keypadArrangement(config.trackpadKeypad, .calculator))\"",
+            "    phone_keys: \"\(keypadArrangement(config.trackpadKeypad, .phone))\"",
+            "    show_overlay: \(config.trackpadKeypad.showOverlay ? "true" : "false")",
+            "    # Tick for each key typed: off, light, medium or strong.",
+            "    key_haptic: \(config.trackpadKeypad.keyHaptic.rawValue)",
+            "    toggle_haptic: \(config.trackpadKeypad.toggleHaptic ? "true" : "false")",
+            "    escape_turns_off: \(config.trackpadKeypad.escapeTurnsOff ? "true" : "false")",
+            "    allow_multi_finger_gestures: \(config.trackpadKeypad.allowMultiFingerGestures ? "true" : "false")",
+            "    block_physical_clicks: \(config.trackpadKeypad.blockPhysicalClicks ? "true" : "false")",
+            "    overlay_opacity: \(String(config.trackpadKeypad.overlayOpacity))",
+            "    overlay_all_displays: \(config.trackpadKeypad.overlayAllDisplays ? "true" : "false")",
+            "    # Where the on-screen keypad sits, as fractions of the display's free",
+            "    # space; -1 = bottom center. overlay_display is a display ID (0 = any).",
+            "    overlay_x: \(String(config.trackpadKeypad.overlayPosition?.x ?? -1))",
+            "    overlay_y: \(String(config.trackpadKeypad.overlayPosition?.y ?? -1))",
+            "    overlay_display: \(config.trackpadKeypad.overlayPosition?.display ?? 0)",
+            "",
             "  # ── Tuning ─────────────────────────────────────────",
             "  tuning:",
             "    continuous_step_threshold: \(fmt(config.tuning.continuousStepThreshold))",
@@ -750,6 +783,28 @@ enum GlideConfigSerializer {
 
     private static func fmt(_ v: Float) -> String { String(v) }
 
+    private static func keypadArrangement(_ keypad: TrackpadKeypadSettings, _ style: KeypadLayoutStyle) -> String {
+        keypad.arrangements[style].map { $0.map(\.rawValue).joined(separator: " ") } ?? ""
+    }
+
+    private static func keypadShortcutKind(_ trigger: KeypadTrigger?) -> String {
+        switch trigger {
+        case .keys?: return "keys"
+        case .modifiers?: return "modifiers"
+        case nil: return "none"
+        }
+    }
+
+    private static func keypadModifierKeys(_ trigger: KeypadTrigger?) -> String {
+        guard case .modifiers(let keys)? = trigger else { return "" }
+        return keys.sorted { $0.sortOrder < $1.sortOrder }.map(\.rawValue).joined(separator: " ")
+    }
+
+    private static func keypadKeyShortcut(_ trigger: KeypadTrigger?) -> KeyboardShortcut? {
+        guard case .keys(let shortcut)? = trigger else { return nil }
+        return shortcut
+    }
+
     private static func appendStringList(_ values: [String]?, key: String, to lines: inout [String]) {
         guard let values, !values.isEmpty else { return }
         lines.append("      \(key):")
@@ -810,6 +865,7 @@ enum GlideConfigParser {
             case "edge_controls", "edgecontrols": i += 1; parseEdgeControls(lines, from: &i, parentIndent: indent, into: &cfg.edgeControls)
             case "device_tuning": i += 1; parseDeviceTuning(lines, from: &i, parentIndent: indent, into: &cfg.deviceTuning)
             case "magic_mouse":  i += 1; parseMagicMouse(lines, from: &i, parentIndent: indent, into: &cfg.magicMouse)
+            case "trackpad_keypad": i += 1; parseTrackpadKeypad(lines, from: &i, parentIndent: indent, into: &cfg.trackpadKeypad)
             case "tuning":       i += 1; parseTuning(lines, from: &i, parentIndent: indent, into: &cfg.tuning)
             case "gestures":
                 i += 1
@@ -886,6 +942,81 @@ enum GlideConfigParser {
             i += 1
         }
         mouse = MagicMouseSettings.normalized(mouse)
+    }
+
+    private static func parseTrackpadKeypad(_ lines: [String], from i: inout Int, parentIndent: Int, into keypad: inout TrackpadKeypadSettings) {
+        var kind: String?
+        var keyCode: Int?
+        var modifiers: Set<String> = []
+        var modifierKeys: Set<ModifierKey> = []
+        var overlayX: Double?, overlayY: Double?, overlayDisplay: UInt32 = 0
+        func words(_ value: String?) -> [String] {
+            (stringVal(value) ?? "").lowercased().split(whereSeparator: { $0 == " " || $0 == "," }).map(String.init)
+        }
+        while i < lines.count {
+            let line = lines[i]
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty || trimmed.hasPrefix("#") { i += 1; continue }
+            let (ind, key, val) = tokenize(line)
+            if ind <= parentIndent { break }
+            switch key {
+            case "enabled": keypad.enabled = boolVal(val) ?? keypad.enabled
+            case "shortcut_kind": kind = stringVal(val)?.lowercased()
+            case "shortcut_modifier_keys": modifierKeys = Set(words(val).compactMap(ModifierKey.init(rawValue:)))
+            case "shortcut_key_code":
+                if let code = intVal(val) { keyCode = (0...0xFFFF).contains(code) ? code : nil }
+            case "shortcut_modifiers": modifiers = Set(words(val))
+            case "layout": keypad.layout = stringVal(val).flatMap(KeypadLayoutStyle.init(rawValue:)) ?? keypad.layout
+            case "calculator_keys", "phone_keys":
+                let style: KeypadLayoutStyle = key == "phone_keys" ? .phone : .calculator
+                let names = words(val)
+                let keys = names.compactMap(KeypadKey.init(rawValue:))
+                // Anything but a complete arrangement keeps the layout's own order.
+                if keys.count == names.count, KeypadLayout.isValidArrangement(keys) {
+                    keypad.arrangements[style] = keys
+                } else {
+                    keypad.arrangements[style] = nil
+                }
+            case "show_overlay": keypad.showOverlay = boolVal(val) ?? keypad.showOverlay
+            case "key_haptic": keypad.keyHaptic = stringVal(val).flatMap(EdgeHapticLevel.init(rawValue:)) ?? keypad.keyHaptic
+            case "toggle_haptic": keypad.toggleHaptic = boolVal(val) ?? keypad.toggleHaptic
+            // Early 3.5.0 builds had one switch for both.
+            case "haptic_feedback":
+                if boolVal(val) == false { keypad.keyHaptic = .off; keypad.toggleHaptic = false }
+            case "escape_turns_off": keypad.escapeTurnsOff = boolVal(val) ?? keypad.escapeTurnsOff
+            case "allow_multi_finger_gestures": keypad.allowMultiFingerGestures = boolVal(val) ?? keypad.allowMultiFingerGestures
+            case "block_physical_clicks": keypad.blockPhysicalClicks = boolVal(val) ?? keypad.blockPhysicalClicks
+            case "overlay_opacity": keypad.overlayOpacity = doubleVal(val) ?? keypad.overlayOpacity
+            case "overlay_all_displays": keypad.overlayAllDisplays = boolVal(val) ?? keypad.overlayAllDisplays
+            case "overlay_x": overlayX = doubleVal(val)
+            case "overlay_y": overlayY = doubleVal(val)
+            case "overlay_display": overlayDisplay = doubleVal(val).flatMap { $0 >= 0 && $0 <= Double(UInt32.max) ? UInt32($0) : nil } ?? 0
+            default: break
+            }
+            i += 1
+        }
+        if let x = overlayX, let y = overlayY, x >= 0, y >= 0 {
+            keypad.overlayPosition = KeypadOverlayPosition(x: x, y: y, display: overlayDisplay)
+        } else {
+            keypad.overlayPosition = nil
+        }
+        // Without shortcut_kind (files from before the modifier-chord shortcut,
+        // or none at all) the default shortcut applies.
+        switch kind {
+        case "modifiers":
+            keypad.trigger = modifierKeys.isEmpty ? nil : .modifiers(modifierKeys)
+        case "keys":
+            keypad.trigger = keyCode.map {
+                .keys(KeyboardShortcut(keyCode: UInt16($0),
+                                       command: modifiers.contains("command"), shift: modifiers.contains("shift"),
+                                       control: modifiers.contains("control"), option: modifiers.contains("option")))
+            }
+        case "none":
+            keypad.trigger = nil
+        default:
+            keypad.trigger = TrackpadKeypadSettings.defaultTrigger
+        }
+        keypad = TrackpadKeypadSettings.normalized(keypad)
     }
 
     private static func parseSpeed(_ lines: [String], from i: inout Int, parentIndent: Int, into speed: inout GlideConfig.Speed) {

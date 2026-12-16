@@ -61,7 +61,8 @@ final class MultitouchBridge {
         let edgeControlsActive = Settings.shared.edgeControls.isActive
         let lowFingerActive = LowFingerTrackpadInput.recognitionSettings(rules: Settings.shared.rules).enabled
         let liveContactsActive = LiveContactsMonitor.shared.isEnabled
+        let keypadActive = TrackpadKeypad.shared.needsSparseFrames
         GLDTSetContactDetailsEnabled(lowFingerActive || liveContactsActive)
-        setMinimumContactCount((edgeControlsActive || lowFingerActive || liveContactsActive) ? 1 : 3)
+        setMinimumContactCount((edgeControlsActive || lowFingerActive || liveContactsActive || keypadActive) ? 1 : 3)
     }
 }

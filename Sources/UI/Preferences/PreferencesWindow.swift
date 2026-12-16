@@ -5,6 +5,7 @@ enum PrefsTab: String, CaseIterable, Identifiable {
     case gestures      = "Gestures"
     case keyboard      = "Keyboard"
     case edgeControls  = "Edge Controls"
+    case keypad        = "Keypad"
     case tuning        = "Tuning"
     case inputMonitoring = "Input Monitoring"
     case general       = "General"
@@ -17,6 +18,7 @@ enum PrefsTab: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .edgeControls:  return "rectangle.inset.filled"
+        case .keypad:        return "circle.grid.3x3.fill"
         case .gestures:      return "hand.draw.fill"
         case .keyboard:      return "keyboard.fill"
         case .tuning:        return "slider.horizontal.3"
@@ -35,7 +37,7 @@ enum PreferencesDevice: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var icon: String { self == .trackpad ? "rectangle.and.hand.point.up.left" : "magicmouse" }
     var tabs: [PrefsTab] {
-        self == .trackpad ? [.gestures, .edgeControls, .tuning, .inputMonitoring] : [.gestures, .tuning, .inputMonitoring]
+        self == .trackpad ? [.gestures, .edgeControls, .keypad, .tuning, .inputMonitoring] : [.gestures, .tuning, .inputMonitoring]
     }
 }
 
@@ -116,6 +118,7 @@ struct PreferencesWindow: View {
             Group {
                 switch selectedTab {
                 case .edgeControls:  EdgeControlsTab()
+                case .keypad:        KeypadTab()
                 case .gestures:
                     GesturesTab(device: navigator.device == .trackpad ? .trackpad : .magicMouse)
                         .id(navigator.device)
@@ -135,7 +138,7 @@ struct PreferencesWindow: View {
         }
         .frame(minWidth: 760, minHeight: 520)
         .onChange(of: navigator.tab) { tab in
-            if tab == .edgeControls { navigator.device = .trackpad }
+            if tab == .edgeControls || tab == .keypad { navigator.device = .trackpad }
         }
         .onAppear { IconAppearanceMonitor.shared.startWatching() }
         .onDisappear { IconAppearanceMonitor.shared.stopWatching() }

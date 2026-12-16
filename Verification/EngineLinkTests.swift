@@ -13,6 +13,9 @@ func verifyEngineLink() {
         .show(tab: PrefsTab.about.launchArgument, device: PreferencesDevice.magicMouse.launchArgument, checkForUpdates: true),
         .show(tab: nil, device: nil, checkForUpdates: false),
         .showOnboarding,
+        .setKeypadActive(true),
+        .setKeypadActive(false),
+        .setKeypadShortcutRecording(true),
         .relaunchAfterUpdate(appPath: "/Applications/BetterGlide Tool ü.app"),
     ]
 

@@ -47,6 +47,7 @@ struct LiveStatus: Codable, Equatable {
     var blockActions: Bool
     var activeEdge: TrackpadPhysicalEdge?
     var firedCorner: TrackpadCorner? = nil
+    var keypadActive = false
 
     @MainActor static func current() -> LiveStatus {
         let pointer = NativePointerSpeed.shared
@@ -57,7 +58,8 @@ struct LiveStatus: Codable, Equatable {
                           stageStatus: DesktopActions.shared.stageStatus,
                           blockActions: GestureActionBlock.shared.isOn,
                           activeEdge: EdgeControlsController.shared.activeEdge,
-                          firedCorner: EdgeControlsController.shared.firedCorner)
+                          firedCorner: EdgeControlsController.shared.firedCorner,
+                          keypadActive: TrackpadKeypad.shared.isActive)
     }
 
     @MainActor func apply() {
@@ -69,6 +71,7 @@ struct LiveStatus: Codable, Equatable {
         let controller = EdgeControlsController.shared
         if controller.activeEdge != activeEdge { controller.activeEdge = activeEdge }
         if controller.firedCorner != firedCorner { controller.firedCorner = firedCorner }
+        TrackpadKeypad.shared.applyRemote(active: keypadActive)
     }
 }
 
