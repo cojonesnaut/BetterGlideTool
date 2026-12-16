@@ -41,6 +41,7 @@ Drag the app into Applications and grant **BetterGlideTool** Accessibility acces
 - TipTaps and TipSwipes on the trackpad and Magic Mouse.
 - Window snapping, macOS window tiling (Fill, Center, Restore), and Stage Manager and Space switching.
 - Trackpad edge controls for volume, brightness, and scrolling.
+- Trackpad Keypad: turn the trackpad into a numeric keypad on demand (trackpad only; a Magic Mouse keeps working). See [Trackpad Keypad](docs/15-trackpad-keypad.md).
 - Global keyboard shortcuts.
 - A Live View that demonstrates every gesture, Input Monitoring with a practice mode, and tuning tabs for each device.
 - Native preferences, configuration import/export, and launch at login.

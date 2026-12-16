@@ -90,6 +90,7 @@ struct ConfigurationTests {
         verifyEngineLink()
         verifyLiveStream()
         verifyTrackpadNativeEvents()
+        verifyTrackpadKeypad()
         let freshTuning = GlideConfigParser.parse(yaml: "touchpad:\n  device_tuning:\n    trackpad_sensitivity: 0.5")!.deviceTuning
         precondition(freshTuning.trackpadTipTap == .trackpadDefaults && freshTuning.mouseTipTap == .mouseDefaults)
         let savedTuning = GlideConfigParser.parse(yaml: """

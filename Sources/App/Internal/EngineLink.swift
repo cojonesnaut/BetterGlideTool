@@ -21,6 +21,11 @@ enum LinkMessage: Codable, Equatable {
     case liveCommand(device: GestureDevice, command: LiveCommand)
     /// Settings → menu bar: Block Real Gesture Triggering.
     case setBlockActions(Bool)
+    /// Settings → menu bar: turn Trackpad Keypad mode on or off.
+    case setKeypadActive(Bool)
+    /// Settings → menu bar: the Keypad page is recording a new shortcut, so the
+    /// current one must not toggle keypad mode meanwhile.
+    case setKeypadShortcutRecording(Bool)
     /// Settings → menu bar: write the device's last recording to this file.
     case exportRecording(device: GestureDevice, path: String)
     /// Menu bar → Settings: the live contacts view's state. `gestures` is nil

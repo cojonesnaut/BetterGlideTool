@@ -179,7 +179,13 @@ enum TouchTracker {
         frameDispatchLock.unlock()
     }
 }
-let glideMTCallback: GLDTFrameCallback = { points, count, timestamp, context in
+let glideMTCallback: GLDTFrameCallback = { rawPoints, rawCount, timestamp, context in
+    // Keypad mode takes one- and two-finger frames for itself. Everything
+    // downstream then sees an empty trackpad, which ends any gesture, edge slide
+    // or TipTap in progress and starts none.
+    let keypadFrame = TrackpadKeypad.shared.consume(rawPoints, count: rawCount, timestamp: timestamp)
+    let points = keypadFrame ? nil : rawPoints
+    let count = keypadFrame ? 0 : rawCount
     let fixedFingerSession = LowFingerTrackpadInput.shared.receive(points, count: count, timestamp: timestamp)
     feedEdgeControls(points, count, timestamp)
 

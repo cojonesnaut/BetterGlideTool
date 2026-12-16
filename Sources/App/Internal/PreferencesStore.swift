@@ -31,6 +31,7 @@ final class PreferencesStore: ObservableObject {
     @Published private(set) var magicMouse = MagicMouseSettings()
     @Published private(set) var deviceTuning = DeviceTuningSettings()
     @Published private(set) var edgeControls: EdgeControlsSettings = .init()
+    @Published private(set) var trackpadKeypad = TrackpadKeypadSettings()
     @Published private(set) var tuning: GestureTuning = .init()
     @Published private(set) var windowTargetingMode: WindowTargetingMode = .focusedThenCursor
     @Published private(set) var hapticFeedbackEnabled = true
@@ -56,6 +57,8 @@ final class PreferencesStore: ObservableObject {
         MagicMouseInput.shared.applySettings()
         edgeControls = s.edgeControls
         EdgeControlsController.shared.applySettings()
+        trackpadKeypad = s.trackpadKeypad
+        TrackpadKeypad.shared.applySettings()
         tuning = s.tuning
         windowTargetingMode = s.windowTargetingMode
         hapticFeedbackEnabled = s.hapticFeedbackEnabled
@@ -228,6 +231,22 @@ final class PreferencesStore: ObservableObject {
         Settings.shared.edgeControls = copy
         edgeControls = Settings.shared.edgeControls
         EdgeControlsController.shared.applySettings()
+    }
+
+    func updateTrackpadKeypad(_ mutate: (inout TrackpadKeypadSettings) -> Void) {
+        var copy = trackpadKeypad
+        mutate(&copy)
+        Settings.shared.trackpadKeypad = copy
+        trackpadKeypad = Settings.shared.trackpadKeypad
+        TrackpadKeypad.shared.applySettings()
+    }
+
+    func resetTrackpadKeypad() {
+        updateTrackpadKeypad { s in
+            let enabled = s.enabled
+            s = TrackpadKeypadSettings()
+            s.enabled = enabled
+        }
     }
 
     func resetEdgeControls() {

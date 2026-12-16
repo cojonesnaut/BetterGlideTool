@@ -40,6 +40,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     UpdateInstaller.relaunch(URL(fileURLWithPath: path))
                 case .subscribe, .liveCommand, .setBlockActions, .exportRecording:
                     LiveStreamServer.shared.handle(message)
+                case .setKeypadActive(let on):
+                    TrackpadKeypad.shared.setActive(on)
+                case .setKeypadShortcutRecording(let recording):
+                    TrackpadKeypad.shared.setShortcutPaused(recording)
                 case .show, .liveContacts, .liveStatus, .liveResult:
                     break   // meant for Settings
                 }
@@ -982,6 +986,23 @@ enum AppEntry {
     }
 }
 
+/// The menu bar icon: the usual template hand, or the green keypad while
+/// Trackpad Keypad mode is on.
+private struct MenuBarLabel: View {
+    @ObservedObject private var keypad = TrackpadKeypad.shared
+
+    var body: some View {
+        if keypad.isActive {
+            Image(nsImage: MenuBarIcon.keypadImage)
+                .renderingMode(.original)
+                .accessibilityLabel(L("BetterGlideTool, Trackpad Keypad on"))
+        } else {
+            Image(nsImage: MenuBarIcon.image)
+                .accessibilityLabel("BetterGlideTool")
+        }
+    }
+}
+
 struct GestureApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
@@ -998,8 +1019,7 @@ struct GestureApp: App {
                 .environmentObject(preferencesStore)
                 .environmentObject(engineBridge)
         } label: {
-            Image(nsImage: MenuBarIcon.image)
-                .accessibilityLabel("BetterGlideTool")
+            MenuBarLabel()
         }
         .menuBarExtraStyle(.menu)
         // No Settings window here: Settings… opens the separate Settings
@@ -1068,7 +1088,8 @@ final class EngineBridge: ObservableObject {
         startAccessibilityMonitoring()
 
         // Global keyboard-shortcut bindings (independent of the trackpad event tap).
-        HotkeyManager.shared.reload()
+        // Trackpad Keypad settings also register its shortcut there.
+        TrackpadKeypad.shared.applySettings()
 
         // Stop/restart around sleep-wake cycle (trackpad hardware reinits after wake)
         let ws = NSWorkspace.shared.notificationCenter

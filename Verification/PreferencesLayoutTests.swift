@@ -17,7 +17,10 @@ func verifyPreferencesLayout() {
     let navigator = PreferencesNavigator.shared
     let originalTab = navigator.tab
     let originalPage = UserDefaults.standard.string(forKey: "edgeControlsPage")
+    let originalKeypadPage = UserDefaults.standard.string(forKey: "keypadPage")
     defer {
+        if let originalKeypadPage { UserDefaults.standard.set(originalKeypadPage, forKey: "keypadPage") }
+        else { UserDefaults.standard.removeObject(forKey: "keypadPage") }
         navigator.tab = originalTab
         if let originalPage { UserDefaults.standard.set(originalPage, forKey: "edgeControlsPage") }
         else { UserDefaults.standard.removeObject(forKey: "edgeControlsPage") }
@@ -25,7 +28,7 @@ func verifyPreferencesLayout() {
 
     func fittingHeight(_ tab: PrefsTab, page: String? = nil, size: NSSize) -> CGFloat {
         navigator.tab = tab
-        if let page { UserDefaults.standard.set(page, forKey: "edgeControlsPage") }
+        if let page { UserDefaults.standard.set(page, forKey: tab == .keypad ? "keypadPage" : "edgeControlsPage") }
         let controller = NSHostingController(rootView: PreferencesWindow()
             .environmentObject(PreferencesStore.shared)
             .environmentObject(EngineBridge.shared)
@@ -44,7 +47,7 @@ func verifyPreferencesLayout() {
     let edgePages = ["Edges", "Corners", "While Sliding", "Feedback"]
     for size in [NSSize(width: 760, height: 520), NSSize(width: 1467, height: 941)] {
         let reference = fittingHeight(.tuning, size: size)
-        for tab in [PrefsTab.gestures, .inputMonitoring, .keyboard, .general, .permissions, .configuration, .about] {
+        for tab in [PrefsTab.gestures, .keypad, .inputMonitoring, .keyboard, .general, .permissions, .configuration, .about] {
             let height = fittingHeight(tab, size: size)
             precondition(height <= reference + 1,
                          "\(tab) asks for \(height) pt at \(size), more than Tuning's \(reference) pt")
@@ -56,5 +59,21 @@ func verifyPreferencesLayout() {
                          + "something outside its scroll view is stretching the window")
         }
     }
-    print("PASS: every Preferences page, and every Edge Controls category, fits the window like Tuning at 760×520 and 1467×941")
+    // Keypad's categories only show while the feature is on. Switch it on in
+    // the store alone (the scratch config run.sh points at), then restore it.
+    precondition(ProcessInfo.processInfo.environment["BETTERGLIDETOOL_CONFIG_PATH"] == GlideConfigStore.shared.configURL.path,
+                 "the layout checks change a setting, so they must run against the scratch config")
+    let store = PreferencesStore.shared
+    let keypadWasEnabled = store.trackpadKeypad.enabled
+    store.updateTrackpadKeypad { $0.enabled = true }
+    defer { store.updateTrackpadKeypad { $0.enabled = keypadWasEnabled } }
+    for size in [NSSize(width: 760, height: 520), NSSize(width: 1467, height: 941)] {
+        let reference = fittingHeight(.tuning, size: size)
+        for page in ["General", "Layout", "Haptics"] {
+            let height = fittingHeight(.keypad, page: page, size: size)
+            precondition(height <= reference + 1,
+                         "Keypad › \(page) asks for \(height) pt at \(size), more than Tuning's \(reference) pt")
+        }
+    }
+    print("PASS: every Preferences page, and every Edge Controls and Keypad category, fits the window like Tuning at 760×520 and 1467×941")
 }

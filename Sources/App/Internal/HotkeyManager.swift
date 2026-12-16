@@ -17,6 +17,9 @@ final class HotkeyManager {
 
     private var refs: [EventHotKeyRef] = []
     private var ruleByHotkeyID: [UInt32: UUID] = [:]
+    /// The Trackpad Keypad shortcut, when it is a key combination. A
+    /// modifier-only chord is watched by TrackpadKeypad itself.
+    private var keypadHotkeyID: UInt32?
     private var nextID: UInt32 = 1
     private var eventHandler: EventHandlerRef?
 
@@ -33,6 +36,26 @@ final class HotkeyManager {
         for rule in Settings.shared.rules where rule.isKeyboardBinding {
             guard rule.isActive, let sc = rule.triggerShortcut else { continue }
             register(rule: rule, shortcut: sc)
+        }
+        registerKeypadShortcut()
+    }
+
+    private func registerKeypadShortcut() {
+        let keypad = Settings.shared.trackpadKeypad
+        guard keypad.enabled, case .keys(let sc)? = keypad.trigger else { return }
+        let hotkeyID = nextID
+        nextID &+= 1
+        let mods = HotkeyTrigger.carbonModifiers(command: sc.command, shift: sc.shift,
+                                                 control: sc.control, option: sc.option)
+        var ref: EventHotKeyRef?
+        let status = RegisterEventHotKey(UInt32(sc.keyCode), mods,
+                                         EventHotKeyID(signature: signature, id: hotkeyID),
+                                         GetEventDispatcherTarget(), 0, &ref)
+        if status == noErr, let ref {
+            refs.append(ref)
+            keypadHotkeyID = hotkeyID
+        } else {
+            AppLogger.debug("[Hotkey] keypad shortcut \(sc.displayString) failed — status \(status)")
         }
     }
 
@@ -57,6 +80,7 @@ final class HotkeyManager {
         for ref in refs { UnregisterEventHotKey(ref) }
         refs.removeAll()
         ruleByHotkeyID.removeAll()
+        keypadHotkeyID = nil
     }
 
     private func installHandlerIfNeeded() {
@@ -78,6 +102,10 @@ final class HotkeyManager {
     }
 
     private func fire(hotkeyID: UInt32) {
+        if hotkeyID == keypadHotkeyID {
+            TrackpadKeypad.shared.shortcutPressed()
+            return
+        }
         guard let ruleID = ruleByHotkeyID[hotkeyID],
               let rule = Settings.shared.rules.first(where: { $0.id == ruleID }),
               rule.isActive,

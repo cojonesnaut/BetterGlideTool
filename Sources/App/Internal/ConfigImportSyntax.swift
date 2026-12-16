@@ -74,6 +74,9 @@ enum ConfigImportSyntax {
         result["touchpad.tuning.candidate_frames"] = .integer
         result["touchpad.speed.speed_sample_count"] = .integer // retired legacy field
         result["touchpad.tuning.force_click_corner_margin"] = .number
+        // Trackpad Keypad's single haptics switch from early 3.5.0 builds, since
+        // split into key_haptic and toggle_haptic.
+        result["touchpad.trackpad_keypad.haptic_feedback"] = .boolean
         return result
     }()
 

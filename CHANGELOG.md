@@ -1,5 +1,18 @@
 # Changelog
 
+## BetterGlideTool 3.5.0
+
+- **Trackpad Keypad: use the trackpad as a numeric keypad.** A new **Trackpad → Keypad** page turns it on. Keypad mode then lays a 4 × 5 keypad over the whole trackpad (⌫ = ÷ ×, 7 8 9 −, 4 5 6 +, 1 2 3 ↵, a wide 0 and .), and a one-finger tap types a key when the finger lifts. A finger left resting never types, so it can steady your hand while others tap. Choose **Phone** to put 1 2 3 on top.
+- **Trackpad only.** While the keypad is on, the trackpad's pointer, clicks, scrolling and native gestures are paused, along with Edge Controls and one- and two-finger TipTaps. A Magic Mouse, other mice and the keyboard keep working as usual. Gestures with three or more fingers keep working (optional), so a gesture can turn the keypad back off.
+- **Turn it on and off** with a shortcut, by default **Right ⌘ + Right ⌥** pressed together and released (left and right keys are told apart, and ⌘⌥ shortcuts in other apps are unaffected; any set of modifier keys or an ordinary key combination can be recorded instead), the **Trackpad Keypad** item in the menu bar menu, **Preview Overlay** in Settings, or the new **Turn Trackpad Keypad On/Off** action on any gesture or keyboard binding. Esc turns it off (optional); sleep, switching users and turning gestures off do too.
+- **A green menu bar icon** — a keypad with a tapping hand — replaces the usual hand while keypad mode is on, at the same size and position.
+- The Keypad page has **Layout**, **General** and **Haptics** categories along the top, like Edge Controls.
+- **Rearrange the keys.** Pick **Phone** or **Calculator** above the keypad, then click two keys to swap them; slots keep their size, and each layout remembers its own arrangement.
+- **The on-screen keypad can be moved and styled.** Drag it with a mouse and it stays where you leave it (**Reset to Bottom Center** puts it back); it steps aside while it would cover the text field you're typing in. Set its opacity, or show a copy on every display.
+- **Block Physical Clicks** (on by default): switch it off to keep pressing the trackpad down to click and click-drag while the keypad is on. Tap to click stays off.
+- **Shows where you are.** An optional click-through keypad near the bottom of the screen, drawn at the trackpad's proportions, lights the keys under your fingers and flashes each key typed. A haptic tick confirms every key (Off, Light, Medium or Strong), and a rising or falling buzz marks keypad mode turning on or off.
+- Saved as `trackpad_keypad` in `config.yaml`, and included in backups. See [Trackpad Keypad](docs/15-trackpad-keypad.md).
+
 ## BetterGlideTool 3.4.4
 
 - **Granting Accessibility works on macOS 27.3.** macOS 27.3 moved this permission to **Privacy & Security → System & App Protection Override** and no longer shows a prompt or adds apps to the list by itself, so the old buttons opened a page with no BetterGlideTool to switch on. Every Grant button (menu bar, Settings → Permissions, welcome tour) now asks macOS each time you click it rather than only the first time ever, shows BetterGlideTool selected in a Finder window, and opens the right page. If BetterGlideTool isn't listed, drag it in from Finder or click **+** and choose it, then switch it on. The instructions in the app, the README and the release notes say so.

@@ -107,6 +107,7 @@ final class GestureEngine {
     func checkHealth() {
         guard isRunning else { return }
         inputManager.checkHealth()
+        TrackpadKeypad.shared.checkHealth()
         MagicMouseInput.shared.checkHealth()
         NativePointerSpeed.shared.apply()
         guard !MultitouchBridge.shared.isDeviceRunning else { return }
@@ -118,6 +119,8 @@ final class GestureEngine {
         guard isRunning else { return }
 
         finishIfNeeded()
+        // The keypad reads the trackpad bridge, which is about to stop.
+        TrackpadKeypad.shared.setActive(false)
         LowFingerTrackpadInput.shared.stop()
         MagicMouseInput.shared.stop()
         NativePointerSpeed.shared.apply(restoring: true)
